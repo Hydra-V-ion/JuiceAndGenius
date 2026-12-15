@@ -1,7 +1,7 @@
 /**
  * Service Worker basique — Juice & Genius (Mode PWA hors-ligne)
  */
-const CACHE_NAME = 'juice-and-genius-cm2-v7';
+const CACHE_NAME = 'juice-and-genius-cm2-v8';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
