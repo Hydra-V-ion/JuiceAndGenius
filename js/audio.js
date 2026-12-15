@@ -48,7 +48,6 @@
       return this.muted;
     }
 
-    /** Sifflement de katana lors d'un mouvement rapide */
     playSwish(intensity = 1) {
       const ctx = this.ensureContext();
       if (!ctx || !this.noiseBuffer) return;
@@ -80,14 +79,12 @@
       src.stop(now + 0.16);
     }
 
-    /** Éclatement juteux + carillon qui monte avec le combo */
     playSliceSuccess(combo = 1) {
       const ctx = this.ensureContext();
       if (!ctx) return;
 
       const now = ctx.currentTime;
 
-      // 1. Petit bruit juteux (burst filtré)
       if (this.noiseBuffer) {
         const noise = ctx.createBufferSource();
         noise.buffer = this.noiseBuffer;
@@ -109,7 +106,6 @@
         noise.stop(now + 0.13);
       }
 
-      // 2. "Pop" fruité
       const popOsc = ctx.createOscillator();
       const popGain = ctx.createGain();
       popOsc.type = 'sine';
@@ -122,7 +118,6 @@
       popOsc.start(now);
       popOsc.stop(now + 0.095);
 
-      // 3. Carillon pentatonique ascendant selon le combo
       const pentatonic = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
       const idx = Math.min(Math.max(0, combo - 1), pentatonic.length - 1);
       const note1 = pentatonic[idx];
@@ -132,14 +127,12 @@
       this._playTone(note2, now + 0.08, 0.2, 'triangle', 0.14);
     }
 
-    /** Explosion / buzzer sur une mauvaise réponse */
     playBombError() {
       const ctx = this.ensureContext();
       if (!ctx) return;
 
       const now = ctx.currentTime;
 
-      // Bruit d'explosion grave
       if (this.noiseBuffer) {
         const noise = ctx.createBufferSource();
         noise.buffer = this.noiseBuffer;
@@ -160,7 +153,6 @@
         noise.stop(now + 0.38);
       }
 
-      // Buzzer descendant
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sawtooth';
@@ -176,7 +168,6 @@
       osc.stop(now + 0.35);
     }
 
-    /** Son discret lorsqu'une bonne réponse retombe hors écran */
     playMiss() {
       const ctx = this.ensureContext();
       if (!ctx) return;
@@ -185,7 +176,6 @@
       this._playTone(230, now + 0.12, 0.22, 'sine', 0.14, 165);
     }
 
-    /** Petit jingle d'accélération (tous les 50 points) */
     playLevelUp() {
       const ctx = this.ensureContext();
       if (!ctx) return;
@@ -196,7 +186,6 @@
       });
     }
 
-    /** Jingle de fin de partie / victoire dojo */
     playGameOver(isGoodScore = false) {
       const ctx = this.ensureContext();
       if (!ctx) return;
@@ -212,7 +201,6 @@
       });
     }
 
-    /** Son de clic UI */
     playClick() {
       const ctx = this.ensureContext();
       if (!ctx) return;

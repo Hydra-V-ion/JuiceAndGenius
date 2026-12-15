@@ -1,7 +1,7 @@
 /**
- * Moteur de jeu HTML5 Canvas 60 FPS — School Ninja
- * Physique parabolique, collisions segment-cercle sans faille, découpe en deux moitiés,
- * particules de jus, traînée lumineuse de katana et tremblement d'écran.
+ * Moteur de jeu HTML5 Canvas 60 FPS — Juice & Genius
+ * Optimisé mobile (zéro shadowBlur par frame, sprites pré-rendus, DPR adapté,
+ * lancement en 2 sous-vagues espacées sur téléphone pour une lisibilité parfaite).
  */
 (function (global) {
   'use strict';
@@ -51,13 +51,14 @@
   class GameEngine {
     constructor(canvas, callbacks) {
       this.canvas = canvas;
-      this.ctx = canvas.getContext('2d');
+      this.ctx = canvas.getContext('2d', { alpha: false });
       this.callbacks = callbacks || {};
 
       this.backdrop = new DojoBackdrop();
-      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
       this.width = window.innerWidth;
       this.height = window.innerHeight;
+      this.isMobile = this.width < 640;
+      this.dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2);
 
       this.running = false;
       this.playing = false;
@@ -163,16 +164,19 @@
     }
 
     _pushSlashPoint(x, y) {
-      this.slashPoints.push({ x, y, life: 0.16, maxLife: 0.16 });
-      if (this.slashPoints.length > 26) {
+      this.slashPoints.push({ x, y, life: 0.15, maxLife: 0.15 });
+      const maxPts = this.isMobile ? 16 : 24;
+      if (this.slashPoints.length > maxPts) {
         this.slashPoints.shift();
       }
     }
 
     resize() {
-      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
       this.width = window.innerWidth;
       this.height = window.innerHeight;
+      this.isMobile = this.width < 640;
+      // Plafonner le DPR sur mobile réduit drastiquement le coût GPU/CPU à 60 FPS
+      this.dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2);
       this.canvas.width = Math.floor(this.width * this.dpr);
       this.canvas.height = Math.floor(this.height * this.dpr);
       this.canvas.style.width = `${this.width}px`;
@@ -190,7 +194,6 @@
         if (!this.running) return;
         const rawDt = (now - this.lastFrameTime) / 1000;
         this.lastFrameTime = now;
-        // Clamp dt pour éviter tout saut physique lors d'un changement d'onglet
         const dt = Math.min(rawDt, 0.05);
         this.elapsedTime += dt;
 
@@ -256,7 +259,6 @@
     }
 
     _getSpeedMultiplier() {
-      // Vitesse de lancer augmente légèrement tous les 50 points
       return 1 + (this.speedLevel - 1) * 0.09;
     }
 
@@ -287,38 +289,58 @@
       const count = choices.length;
       const fruitTypes = shuffle(FRUIT_TYPES).slice(0, count);
 
+      const isNarrow = this.width < 640;
       const speedMult = this._getSpeedMultiplier();
-      // Gravité calibrée sur la hauteur d'écran pour une parabole agréable et lisible
-      const gravity = Math.max(460, this.height * 0.66) * speedMult;
-      const radius = Math.max(40, Math.min(55, Math.min(this.width, this.height) * 0.068));
+      // Gravité légèrement plus douce sur téléphone pour laisser le temps de lire les 2 sous-vagues
+      const gravity = Math.max(430, this.height * (isNarrow ? 0.58 : 0.66)) * speedMult;
+      const radius = isNarrow
+        ? Math.max(34, Math.min(41, this.width * 0.095))
+        : Math.max(42, Math.min(54, Math.min(this.width, this.height) * 0.068));
 
-      // Répartition horizontale bien espacée pour éviter le chevauchement des étiquettes
-      const marginX = Math.max(radius + 42, this.width * 0.14);
+      // Sur mobile portrait : couloirs bien écartés + 2 sous-vagues décalées (2 fruits puis 2 fruits)
+      // afin que les fruits et leurs étiquettes restent parfaitement espacés et lisibles.
+      const marginX = isNarrow
+        ? Math.max(radius + 22, this.width * 0.14)
+        : Math.max(radius + 44, this.width * 0.14);
       const usableW = Math.max(120, this.width - marginX * 2);
-      const laneIndices = shuffle(Array.from({ length: count }, (_, i) => i));
 
-      // Hauteur de départ juste sous le bas de l'écran
+      const laneOrder = isNarrow && count === 4
+        ? shuffle([[0, 3], [1, 2]]).flat()
+        : shuffle(Array.from({ length: count }, (_, i) => i));
+
       const startY = this.height + radius + 16;
 
       // Zone du sommet des paraboles (sous le bandeau de question)
-      const topSafeY = Math.min(this.height * 0.34, Math.max(195, this.height * 0.27));
-      const bottomPeakY = Math.max(topSafeY + 55, this.height * 0.44);
+      const topSafeY = Math.min(this.height * 0.34, Math.max(190, this.height * 0.27));
+      const midPeakY = Math.max(topSafeY + 65, this.height * 0.44);
 
       choices.forEach((choice, i) => {
-        const lane = laneIndices[i];
+        const lane = laneOrder[i];
         const laneRatio = count === 1 ? 0.5 : lane / (count - 1);
-        const jitterX = (Math.random() - 0.5) * Math.min(36, usableW / (count * 3));
+        const jitterX = isNarrow ? 0 : (Math.random() - 0.5) * Math.min(30, usableW / (count * 3.5));
         const x = marginX + laneRatio * usableW + jitterX;
 
-        const peakY = topSafeY + Math.random() * (bottomPeakY - topSafeY);
+        // Hauteur alternée entre couloirs voisins pour un meilleur espacement vertical
+        const highPeak = lane % 2 === 0;
+        const peakY = highPeak
+          ? topSafeY + Math.random() * 26
+          : midPeakY - 18 + Math.random() * 28;
         const rise = Math.max(220, startY - peakY);
         const vy = -Math.sqrt(2 * gravity * rise);
 
-        // Légère dérive horizontale vers le centre pour rester toujours dans l'écran
-        const centerBias = (this.width * 0.5 - x) * (0.08 + Math.random() * 0.08);
-        const vx = centerBias + (Math.random() - 0.5) * 35;
+        // Dérive horizontale minimale sur mobile pour éviter que les fruits se rapprochent
+        const centerBias = (this.width * 0.5 - x) * (isNarrow ? 0.04 : 0.09);
+        const vx = centerBias + (Math.random() - 0.5) * (isNarrow ? 14 : 30);
 
-        const delay = i * (0.07 + Math.random() * 0.06);
+        // Décalage temporel : 2 vagues espacées sur téléphone
+        let delay;
+        if (isNarrow) {
+          const waveGroup = Math.floor(i / 2);
+          const inGroup = i % 2;
+          delay = waveGroup * 0.62 + inGroup * 0.16;
+        } else {
+          delay = i * (0.09 + Math.random() * 0.06);
+        }
 
         this.fruits.push({
           x,
@@ -328,7 +350,7 @@
           gravity,
           radius,
           rotation: Math.random() * Math.PI * 2,
-          vrot: (Math.random() - 0.5) * 2.4,
+          vrot: (Math.random() - 0.5) * 2.2,
           fruitType: fruitTypes[i],
           label: choice.label,
           isCorrect: choice.isCorrect,
@@ -348,8 +370,7 @@
       for (const fruit of this.fruits) {
         if (!fruit.active || fruit.sliced || fruit.spawnDelay > 0) continue;
 
-        // Rayon de collision légèrement généreux pour un ressenti arcade impeccable
-        const hitRadius = fruit.radius * 1.12;
+        const hitRadius = fruit.radius * 1.15;
         if (segmentIntersectsCircle(x1, y1, x2, y2, fruit.x, fruit.y, hitRadius)) {
           this._handleFruitSliced(fruit, sliceAngle);
           return;
@@ -357,7 +378,7 @@
       }
     }
 
-    /** Fait disparaître proprement les autres fruits de la vague avec une petite gerbe de particules */
+    /** Fait disparaître proprement les autres fruits de la vague */
     _clearRemainingWaveFruits(exceptFruit) {
       for (const other of this.fruits) {
         if (other !== exceptFruit && !other.sliced && other.spawnDelay <= 0) {
@@ -366,7 +387,7 @@
             other.y,
             other.fruitType.juiceHighlight,
             '#fffaf0',
-            10
+            this.isMobile ? 6 : 10
           );
         }
         other.active = false;
@@ -380,11 +401,9 @@
       fruit.active = false;
       this.waveResolved = true;
 
-      // Retirer immédiatement le fruit tranché ET faire disparaître les autres fruits de la vague
       this._clearRemainingWaveFruits(fruit);
 
       if (fruit.isCorrect) {
-        // BONNE RÉPONSE TRANCHÉE !
         this.combo += 1;
         if (this.combo > this.bestCombo) this.bestCombo = this.combo;
         this.correctCount += 1;
@@ -393,7 +412,6 @@
         const pointsEarned = 10 + bonus;
         this.score += pointsEarned;
 
-        // Difficulté progressive tous les 50 points
         const newLevel = Math.floor(this.score / 50) + 1;
         if (newLevel > this.speedLevel) {
           this.speedLevel = newLevel;
@@ -405,7 +423,13 @@
 
         Audio.playSliceSuccess(this.combo);
         this._spawnSlicedHalves(fruit, sliceAngle);
-        this._spawnJuiceParticles(fruit.x, fruit.y, fruit.fruitType.juiceColor, fruit.fruitType.juiceHighlight, 28);
+        this._spawnJuiceParticles(
+          fruit.x,
+          fruit.y,
+          fruit.fruitType.juiceColor,
+          fruit.fruitType.juiceHighlight,
+          this.isMobile ? 16 : 26
+        );
         this.backdrop.addSplat(fruit.x, fruit.y, fruit.fruitType.juiceColor);
         this._triggerShake(0.16, 7);
         this.whiteFlashAlpha = 0.16;
@@ -418,7 +442,6 @@
         this._notifyHud();
         this._schedule(650, () => this._nextRound());
       } else {
-        // MAUVAISE RÉPONSE TRANCHÉE -> EFFET BOMBE !
         this.combo = 0;
         this.lives = Math.max(0, this.lives - 1);
 
@@ -550,36 +573,37 @@
     _spawnJuiceParticles(x, y, color, highlight, count) {
       for (let i = 0; i < count; i++) {
         const ang = Math.random() * Math.PI * 2;
-        const speed = 90 + Math.random() * 320;
+        const speed = 90 + Math.random() * 300;
         this.particles.push({
           x,
           y,
           vx: Math.cos(ang) * speed,
           vy: Math.sin(ang) * speed - 60,
           gravity: 560,
-          radius: 3.5 + Math.random() * 6.5,
+          radius: 3.5 + Math.random() * 6,
           color: i % 3 === 0 ? highlight : color,
-          life: 0.5 + Math.random() * 0.45,
-          maxLife: 0.95,
+          life: 0.45 + Math.random() * 0.4,
+          maxLife: 0.85,
         });
       }
     }
 
     _spawnBombExplosion(x, y) {
       const colors = ['#ff3b30', '#ff9500', '#ffd60a', '#2c2c2c', '#555555'];
-      for (let i = 0; i < 36; i++) {
+      const count = this.isMobile ? 20 : 34;
+      for (let i = 0; i < count; i++) {
         const ang = Math.random() * Math.PI * 2;
-        const speed = 110 + Math.random() * 380;
+        const speed = 110 + Math.random() * 360;
         this.particles.push({
           x,
           y,
           vx: Math.cos(ang) * speed,
           vy: Math.sin(ang) * speed,
           gravity: 240,
-          radius: 5 + Math.random() * 9,
+          radius: 5 + Math.random() * 8,
           color: colors[i % colors.length],
-          life: 0.45 + Math.random() * 0.4,
-          maxLife: 0.85,
+          life: 0.4 + Math.random() * 0.38,
+          maxLife: 0.78,
         });
       }
     }
@@ -592,8 +616,8 @@
         vy: -78,
         color,
         size,
-        life: 0.95,
-        maxLife: 0.95,
+        life: 0.9,
+        maxLife: 0.9,
       });
     }
 
@@ -605,7 +629,6 @@
     _update(dt) {
       this.backdrop.update(dt);
 
-      // Tremblement d'écran & flashs
       if (this.shakeTime > 0) {
         this.shakeTime = Math.max(0, this.shakeTime - dt);
         if (this.shakeTime === 0) this.shakeIntensity = 0;
@@ -617,7 +640,6 @@
         this.whiteFlashAlpha = Math.max(0, this.whiteFlashAlpha - dt * 1.2);
       }
 
-      // Traînée de lame
       for (let i = this.slashPoints.length - 1; i >= 0; i--) {
         this.slashPoints[i].life -= dt;
         if (this.slashPoints[i].life <= 0) {
@@ -625,7 +647,6 @@
         }
       }
 
-      // Fruits entiers
       for (let i = this.fruits.length - 1; i >= 0; i--) {
         const f = this.fruits[i];
         if (f.sliced) {
@@ -642,7 +663,6 @@
         f.vy += f.gravity * dt;
         f.rotation += f.vrot * dt;
 
-        // Empêcher les fruits de sortir latéralement de l'écran
         const pad = f.radius + 14;
         if (f.x < pad && f.vx < 0) {
           f.x = pad;
@@ -656,7 +676,6 @@
           f.hasEnteredScreen = true;
         }
 
-        // Fruit retombé hors écran
         if (f.hasEnteredScreen && f.y > this.height + f.radius + 60) {
           if (f.active && f.isCorrect && !this.waveResolved && this.playing) {
             this._handleCorrectMissed(f);
@@ -667,7 +686,6 @@
         }
       }
 
-      // Moitiés de fruits tranchés
       for (let i = this.halves.length - 1; i >= 0; i--) {
         const h = this.halves[i];
         h.x += h.vx * dt;
@@ -679,7 +697,6 @@
         }
       }
 
-      // Particules de jus / explosion
       for (let i = this.particles.length - 1; i >= 0; i--) {
         const p = this.particles[i];
         p.x += p.vx * dt;
@@ -691,7 +708,6 @@
         }
       }
 
-      // Textes flottants
       for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
         const t = this.floatingTexts[i];
         t.y += t.vy * dt;
@@ -707,7 +723,6 @@
       const ctx = this.ctx;
       ctx.save();
 
-      // Tremblement d'écran
       if (this.shakeTime > 0 && this.shakeIntensity > 0) {
         const sx = (Math.random() - 0.5) * 2 * this.shakeIntensity;
         const sy = (Math.random() - 0.5) * 2 * this.shakeIntensity;
@@ -717,7 +732,7 @@
       // 1. Décor Dojo japonais
       this.backdrop.draw(ctx, this.elapsedTime);
 
-      // 2. Moitiés de fruits tranchés
+      // 2. Moitiés de fruits tranchés (sprites pré-rendus)
       for (const h of this.halves) {
         ctx.save();
         ctx.translate(h.x, h.y);
@@ -726,40 +741,34 @@
         ctx.restore();
       }
 
-      // 3. Fruits entiers + étiquette de réponse bien lisible
+      // 3. Fruits entiers + étiquette de réponse
       for (const f of this.fruits) {
         if (f.sliced || f.spawnDelay > 0) continue;
 
-        ctx.save();
-
-        // Fruit rotatif
         ctx.save();
         ctx.translate(f.x, f.y);
         ctx.rotate(f.rotation);
         drawFruitWhole(ctx, f.fruitType, f.radius);
         ctx.restore();
 
-        // Étiquette de réponse toujours horizontale et très lisible
         this._drawAnswerLabel(ctx, f.x, f.y, f.label, f.radius);
-        ctx.restore();
       }
 
       // 4. Particules de jus / explosion
       for (const p of this.particles) {
         const ratio = Math.max(0, p.life / p.maxLife);
-        ctx.save();
         ctx.globalAlpha = ratio;
         ctx.fillStyle = p.color;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.radius * (0.45 + ratio * 0.55), 0, Math.PI * 2);
         ctx.fill();
-        ctx.restore();
       }
+      ctx.globalAlpha = 1;
 
-      // 5. Traînée lumineuse du katana ("slash")
+      // 5. Traînée lumineuse du katana (sans shadowBlur -> 60 FPS mobile)
       this._drawSlashTrail(ctx);
 
-      // 6. Textes flottants ("+10", "Combo x3 !", "Raté !")
+      // 6. Textes flottants
       for (const t of this.floatingTexts) {
         const progress = 1 - t.life / t.maxLife;
         const scale = progress < 0.18 ? 0.7 + (progress / 0.18) * 0.45 : 1.15 - progress * 0.15;
@@ -770,7 +779,7 @@
         ctx.font = `700 ${t.size}px 'Fredoka', 'Nunito', sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.lineWidth = 6;
+        ctx.lineWidth = 5;
         ctx.strokeStyle = 'rgba(38, 16, 6, 0.9)';
         ctx.strokeText(t.text, 0, 0);
         ctx.fillStyle = t.color;
@@ -780,7 +789,7 @@
 
       ctx.restore();
 
-      // 7. Flashs d'impact (rouge erreur / blanc coupe)
+      // 7. Flashs d'impact
       if (this.redFlashAlpha > 0) {
         ctx.fillStyle = `rgba(220, 32, 32, ${this.redFlashAlpha})`;
         ctx.fillRect(0, 0, this.width, this.height);
@@ -792,26 +801,28 @@
     }
 
     _drawAnswerLabel(ctx, x, y, text, fruitRadius) {
-      const fontSize = text.length > 12 ? 16 : text.length > 8 ? 18 : 21;
+      const compact = this.isMobile;
+      const fontSize = compact
+        ? (text.length > 11 ? 14 : text.length > 7 ? 16 : 18)
+        : (text.length > 12 ? 16 : text.length > 8 ? 18 : 21);
       ctx.font = `800 ${fontSize}px 'Nunito', system-ui, sans-serif`;
       const metrics = ctx.measureText(text);
-      const padX = 14;
-      const boxW = Math.max(fruitRadius * 1.45, metrics.width + padX * 2);
-      const boxH = fontSize + 15;
+      const padX = compact ? 10 : 14;
+      const boxW = Math.max(fruitRadius * (compact ? 1.25 : 1.45), metrics.width + padX * 2);
+      const boxH = fontSize + (compact ? 12 : 15);
       const bx = x - boxW / 2;
       const by = y - boxH / 2 + fruitRadius * 0.12;
 
-      ctx.save();
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
-      ctx.shadowBlur = 8;
-      ctx.shadowOffsetY = 3;
+      // Ombre légère sans shadowBlur (très rapide sur mobile)
+      drawRoundedRect(ctx, bx + 2, by + 3, boxW, boxH, 11);
+      ctx.fillStyle = 'rgba(20, 8, 2, 0.28)';
+      ctx.fill();
 
-      drawRoundedRect(ctx, bx, by, boxW, boxH, 12);
+      drawRoundedRect(ctx, bx, by, boxW, boxH, 11);
       ctx.fillStyle = '#fffaf0';
       ctx.fill();
 
-      ctx.shadowColor = 'transparent';
-      ctx.lineWidth = 3;
+      ctx.lineWidth = compact ? 2.5 : 3;
       ctx.strokeStyle = '#3a1f10';
       ctx.stroke();
 
@@ -819,11 +830,11 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(text, x, by + boxH / 2 + 1);
-      ctx.restore();
     }
 
     _drawSlashTrail(ctx) {
-      if (this.slashPoints.length < 2) return;
+      const pts = this.slashPoints;
+      if (pts.length < 2) return;
 
       const glowColor = this.combo >= 4 ? '#ff6b00' : this.combo >= 2 ? '#ffd447' : '#38bdf8';
 
@@ -831,30 +842,26 @@
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
 
-      for (let i = 1; i < this.slashPoints.length; i++) {
-        const p0 = this.slashPoints[i - 1];
-        const p1 = this.slashPoints[i];
+      // Rendu en 2 passes sans shadowBlur : ultra fluide à 60 FPS sur smartphone
+      for (let i = 1; i < pts.length; i++) {
+        const p0 = pts[i - 1];
+        const p1 = pts[i];
         const ratio = Math.max(0, p1.life / p1.maxLife);
 
-        // Halo externe coloré
         ctx.beginPath();
         ctx.moveTo(p0.x, p0.y);
         ctx.lineTo(p1.x, p1.y);
         ctx.strokeStyle = glowColor;
-        ctx.globalAlpha = ratio * 0.65;
-        ctx.lineWidth = 14 * ratio;
-        ctx.shadowColor = glowColor;
-        ctx.shadowBlur = 16;
+        ctx.globalAlpha = ratio * 0.48;
+        ctx.lineWidth = 15 * ratio;
         ctx.stroke();
 
-        // Lame centrale blanche brillante
         ctx.beginPath();
         ctx.moveTo(p0.x, p0.y);
         ctx.lineTo(p1.x, p1.y);
         ctx.strokeStyle = '#ffffff';
         ctx.globalAlpha = ratio * 0.95;
         ctx.lineWidth = 5.5 * ratio;
-        ctx.shadowBlur = 0;
         ctx.stroke();
       }
 

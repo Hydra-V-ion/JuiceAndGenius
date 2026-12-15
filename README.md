@@ -4,7 +4,7 @@ Application web éducative et ludique de type **Fruit Ninja**, conçue pour rév
 
 ## ✨ Fonctionnalités
 
-- **Gameplay arcade 60 FPS (HTML5 Canvas)** : physique parabolique, rotation des fruits, détection de coupe segment-cercle à la souris ou au doigt, traînée lumineuse de katana, découpe en deux moitiés, particules de jus, *screen shake* et accélération progressive tous les 50 points.
+- **Gameplay arcade 60 FPS (HTML5 Canvas)** : physique parabolique, sprites pré-rendus pour une fluidité maximale sur mobile, détection de coupe segment-cercle à la souris ou au doigt, traînée lumineuse de katana, découpe en deux moitiés, particules de jus, *screen shake* et accélération progressive tous les 50 points.
 - **Ambiance Dojo japonais** : mur en bois texturé, lanternes animées, pétales de cerisier, bandeaux parchemin et effets sonores synthétisés en **Web Audio API** (aucun fichier audio externe requis, avec bouton muet mémorisé).
 - **Modes & Réglages fins** :
   - **Maths**, **Français** ou **Défi Ninja** (mélange complet).
@@ -37,7 +37,7 @@ Application web éducative et ludique de type **Fruit Ninja**, conçue pour rév
 └── js/
     ├── audio.js        # Synthétiseur Web Audio API
     ├── questions.js    # Générateur mathématique & banque de français
-    ├── fruits.js       # Dessin vectoriel des fruits & décor Dojo
+    ├── fruits.js       # Sprites vectoriels pré-rendus des fruits & décor Dojo
     ├── engine.js       # Moteur physique, collisions et rendu 60 FPS
     └── app.js          # Logique UI, filtres, scores et PWA
 ```

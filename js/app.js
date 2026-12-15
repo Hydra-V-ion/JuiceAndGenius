@@ -1,6 +1,6 @@
 /**
- * Contrôleur principal de l'interface School Ninja (SPA)
- * Gère les écrans (Accueil, Jeu, Fin de partie), les réglages, le HUD et le localStorage.
+ * Contrôleur principal de l'interface Juice & Genius (SPA)
+ * Gère les écrans (Accueil, Jeu, Fin de partie), les réglages, les grades Ninja, le HUD et la PWA.
  */
 (function (global) {
   'use strict';
@@ -107,6 +107,11 @@
       return { icon: '⚔️', name: 'Trancheur Agile' };
     }
     return { icon: '🍋', name: 'Apprenti Presse-Citron' };
+  }
+
+  function getNinjaRankText(bestScore) {
+    const rank = getNinjaRankInfo(bestScore);
+    return `${rank.icon} Grade Ninja : ${rank.name}`;
   }
 
   function refreshHomeRecords() {
@@ -223,9 +228,7 @@
         tenses: getSelectedTenses(),
       };
       localStorage.setItem(STORAGE_PREFS, JSON.stringify(prefs));
-    } catch (_) {
-      // Ignore storage errors
-    }
+    } catch (_) {}
   }
 
   function loadPrefs() {
@@ -249,9 +252,7 @@
           input.checked = prefs.tenses.includes(input.value);
         });
       }
-    } catch (_) {
-      // Ignore parse errors
-    }
+    } catch (_) {}
   }
 
   function syncModeFromCheckboxes() {
@@ -288,12 +289,6 @@
     els.toggleAllBtn.textContent = allChecked ? 'Tout décocher' : 'Tout cocher';
   }
 
-  function getNinjaRankText(bestScore) {
-    const rank = getNinjaRankInfo(bestScore);
-    return `${rank.icon} Grade Ninja : ${rank.name}`;
-  }
-
-  // Initialisation du moteur Canvas
   const engine = new GameEngine(els.canvas, {
     onQuestion(q) {
       els.questionCategory.textContent = q.categoryLabel;
@@ -413,7 +408,6 @@
     els.homeScreen.classList.remove('hidden');
   }
 
-  // Événements UI
   els.soundToggle.addEventListener('click', () => {
     Audio.toggleMute();
     updateSoundButton();
@@ -516,14 +510,12 @@
     returnHome();
   });
 
-  // Enregistrement du Service Worker (mode PWA hors-ligne)
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     });
   }
 
-  // Initialisation au chargement
   updateSoundButton();
   refreshHomeRecords();
   loadPrefs();

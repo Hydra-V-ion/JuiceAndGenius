@@ -1,7 +1,7 @@
 /**
  * Banque pédagogique CM2 (10-11 ans) — Programme français
  * - Mathématiques : génération procédurale intelligente avec réglage de difficulté (facile/moyen/difficile)
- *   et choix individuel des tables de multiplication (2 à 12)
+ *   et choix individuel strict des tables de multiplication (2 à 12, autre facteur entre 2 et 10)
  * - Français : questions variées par sous-catégorie avec filtre des temps de conjugaison
  */
 (function (global) {
@@ -28,7 +28,6 @@
     return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
   }
 
-  /** Génère des pièges numériques plausibles et uniques autour de la bonne réponse */
   function buildNumericChoices(answer, candidateOffsets, count = 4) {
     const set = new Set([answer]);
     const shuffledOffsets = shuffle(candidateOffsets);
@@ -54,15 +53,10 @@
     }));
   }
 
-  /* =====================================================================
-   * MATHÉMATIQUES — GÉNÉRATION PROCÉDURALE CM2 AVEC NIVEAUX & TABLES
-   * ===================================================================== */
-
   function generateAddition(difficulty = 'moyen') {
     let a, b, offsets;
 
     if (difficulty === 'facile') {
-      // Calcul mental rapide : nombres à 1 ou 2 chiffres (ex: 24 + 18, 37 + 9)
       const variant = randInt(0, 2);
       if (variant === 0) {
         a = randInt(12, 65);
@@ -71,13 +65,11 @@
         a = randInt(15, 75);
         b = randInt(11, 24);
       } else {
-        // Dizaines + unités / complément proche de 100
         a = randInt(2, 8) * 10 + randInt(1, 9);
         b = pick([9, 10, 11, 15, 19, 20, 25]);
       }
       offsets = [1, -1, 2, -2, 10, -10, 5, -5, 3, -3];
     } else if (difficulty === 'moyen') {
-      // CM2 standard : nombres jusqu'à 100-500 avec retenues simples (ex: 145 + 38)
       const variant = randInt(0, 2);
       if (variant === 0) {
         a = randInt(105, 395);
@@ -91,7 +83,6 @@
       }
       offsets = [10, -10, 1, -1, 2, -2, 20, -20, 100, -100, 5, -5];
     } else {
-      // Difficile : grands nombres à 3-4 chiffres (ex: 458 + 275, 1250 + 890)
       const variant = randInt(0, 3);
       if (variant === 0) {
         a = randInt(145, 789);
@@ -110,14 +101,12 @@
     }
 
     const ans = a + b;
-    const choices = buildNumericChoices(ans, offsets, 4);
-
     return {
       subcat: 'additions',
       categoryLabel: 'Maths • Addition',
       prompt: `Calcule : ${formatNumber(a)} + ${formatNumber(b)}`,
       answer: formatNumber(ans),
-      choices,
+      choices: buildNumericChoices(ans, offsets, 4),
     };
   }
 
@@ -125,13 +114,11 @@
     let a, b, offsets;
 
     if (difficulty === 'facile') {
-      // Calcul mental rapide : 1-2 chiffres et compléments à 100 (ex: 45 - 12, 100 - 35)
       const variant = randInt(0, 2);
       if (variant === 0) {
         a = randInt(22, 89);
         b = randInt(5, Math.min(35, a - 6));
       } else if (variant === 1) {
-        // Complément à 100
         a = 100;
         b = randInt(12, 88);
       } else {
@@ -140,7 +127,6 @@
       }
       offsets = [1, -1, 2, -2, 10, -10, 5, -5, 9, -9];
     } else if (difficulty === 'moyen') {
-      // CM2 standard : nombres jusqu'à 100-500 avec retenues simples (ex: 250 - 75)
       const variant = randInt(0, 2);
       if (variant === 0) {
         a = randInt(120, 460);
@@ -154,7 +140,6 @@
       }
       offsets = [10, -10, 5, -5, 1, -1, 20, -20, 100, -100, 2, -2];
     } else {
-      // Difficile : grands nombres à 3-4 chiffres et compléments à 1000
       const variant = randInt(0, 3);
       if (variant === 0) {
         a = 1000;
@@ -173,14 +158,12 @@
     }
 
     const ans = a - b;
-    const choices = buildNumericChoices(ans, offsets, 4);
-
     return {
       subcat: 'soustractions',
       categoryLabel: 'Maths • Soustraction',
       prompt: `Calcule : ${formatNumber(a)} − ${formatNumber(b)}`,
       answer: formatNumber(ans),
-      choices,
+      choices: buildNumericChoices(ans, offsets, 4),
     };
   }
 
@@ -190,8 +173,6 @@
       : [];
     const tables = validTables.length > 0 ? validTables : [2, 3, 4, 5, 6, 7, 8, 9, 10];
 
-    // Un facteur appartient obligatoirement aux tables sélectionnées,
-    // l'autre est toujours un entier aléatoire entre 2 et 10 inclus.
     const table = pick(tables);
     const factor = randInt(2, 10);
     const swap = Math.random() < 0.45;
@@ -209,12 +190,7 @@
     };
   }
 
-  /* =====================================================================
-   * FRANÇAIS — BANQUE RICHE CM2 (FILTRABLE PAR TEMPS DE CONJUGAISON)
-   * ===================================================================== */
-
   const CONJUGAISON_BANK = [
-    // Présent (9 questions)
     { tense: 'present', q: 'Ils (aller) — Présent', a: 'vont', w: ['allent', 'allons', 'iront'] },
     { tense: 'present', q: 'Tu (prendre) — Présent', a: 'prends', w: ['prend', 'prenais', 'prendras'] },
     { tense: 'present', q: 'Vous (faire) — Présent', a: 'faites', w: ['faisez', 'faisiez', 'ferez'] },
@@ -225,7 +201,6 @@
     { tense: 'present', q: 'Elle (finir) — Présent', a: 'finit', w: ['finis', 'finie', 'finissait'] },
     { tense: 'present', q: 'Nous (manger) — Présent', a: 'mangeons', w: ['mangons', 'mangions', 'mangerons'] },
 
-    // Imparfait (9 questions)
     { tense: 'imparfait', q: 'Nous (finir) — Imparfait', a: 'finissions', w: ['finissons', 'finissaient', 'finirons'] },
     { tense: 'imparfait', q: 'Nous (être) — Imparfait', a: 'étions', w: ['sommes', 'serons', 'étaient'] },
     { tense: 'imparfait', q: 'Ils (voir) — Imparfait', a: 'voyaient', w: ['voient', 'verront', 'voyions'] },
@@ -236,7 +211,6 @@
     { tense: 'imparfait', q: 'Vous (avoir) — Imparfait', a: 'aviez', w: ['avez', 'aurez', 'avaient'] },
     { tense: 'imparfait', q: 'Je (pouvoir) — Imparfait', a: 'pouvais', w: ['peux', 'pourrai', 'pouvait'] },
 
-    // Futur (9 questions)
     { tense: 'futur', q: 'Ils (avoir) — Futur', a: 'auront', w: ['ont', 'avaient', 'averont'] },
     { tense: 'futur', q: 'Je (pouvoir) — Futur', a: 'pourrai', w: ['pourrais', 'pouvais', 'peux'] },
     { tense: 'futur', q: 'Nous (venir) — Futur', a: 'viendrons', w: ['venirons', 'venions', 'venons'] },
@@ -247,7 +221,6 @@
     { tense: 'futur', q: 'Elle (faire) — Futur', a: 'fera', w: ['faira', 'fait', 'faisait'] },
     { tense: 'futur', q: 'Ils (vouloir) — Futur', a: 'voudront', w: ['vouleront', 'veulent', 'voulaient'] },
 
-    // Passé composé (9 questions)
     { tense: 'passe_compose', q: 'Tu (choisir) — Passé composé', a: 'as choisi', w: ['a choisi', 'es choisi', 'as choisit'] },
     { tense: 'passe_compose', q: 'Elles (aller) — Passé composé', a: 'sont allées', w: ['ont allé', 'sont allés', 'sont allé'] },
     { tense: 'passe_compose', q: 'J\'(avoir) — Passé composé', a: 'ai eu', w: ['ai avait', 'suis eu', 'ai eus'] },
@@ -381,7 +354,6 @@
     }
   }
 
-  /** Transforme le texte contenant **mot** en HTML sécurisé */
   function formatPromptHTML(text) {
     const escaped = String(text)
       .replace(/&/g, '&amp;')
