@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#3a1f10" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Juice &amp; Genius" />
+  <meta name="description" content="Juice &amp; Genius — Jeu éducatif Fruit Ninja CM2 pour réviser les mathématiques et le français." />
+  <title>Juice &amp; Genius — Dojo CM2</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Canvas plein écran pour le dojo, les fruits, les particules et le slash -->
+    <canvas id="game-canvas" aria-label="Zone de jeu Juice &amp; Genius"></canvas>
+
+    <!-- Bouton son toujours accessible -->
+    <button id="sound-toggle" class="icon-btn sound-btn" type="button" aria-label="Couper ou activer le son" title="Son activé">
+      <span id="sound-icon" aria-hidden="true">🔊</span>
+    </button>
+
+    <!-- HUD en cours de partie -->
+    <header id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-top-row">
+        <div class="hud-left">
+          <button id="quit-btn" class="hud-pill hud-back-btn" type="button" title="Retour à l'accueil">
+            ⛩️ Accueil
+          </button>
+          <div class="hud-pill score-pill">
+            <span class="pill-label">SCORE</span>
+            <span id="hud-score" class="pill-value">0</span>
+          </div>
+          <div id="hud-combo-badge" class="hud-pill combo-pill hidden">
+            🔥 <span id="hud-combo-text">Combo x2</span>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <div id="hud-speed-badge" class="hud-pill speed-pill" title="Niveau de vitesse">
+            ⚡ Niv. <span id="hud-level">1</span>
+          </div>
+          <div id="hud-hearts" class="hud-pill hearts-pill" aria-label="Vies restantes">
+            <span class="heart" data-heart="0">❤️</span>
+            <span class="heart" data-heart="1">❤️</span>
+            <span class="heart" data-heart="2">❤️</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bandeau de question façon parchemin japonais -->
+      <div id="question-banner" class="question-banner">
+        <div class="scroll-rod left"></div>
+        <div class="question-content">
+          <span id="question-category" class="question-category">Mathématiques</span>
+          <p id="question-text" class="question-text">Prépare ton katana...</p>
+        </div>
+        <div class="scroll-rod right"></div>
+      </div>
+
+      <!-- Retour rapide (bonne réponse affichée après erreur ou oubli) -->
+      <div id="feedback-toast" class="feedback-toast hidden" role="status"></div>
+    </header>
+
+    <!-- Écran d'accueil -->
+    <main id="home-screen" class="overlay-screen">
+      <div class="dojo-card home-card">
+        <div class="lantern-decor left" aria-hidden="true">🏮</div>
+        <div class="lantern-decor right" aria-hidden="true">🏮</div>
+
+        <div class="title-block">
+          <h1 class="game-title">JUICE <span class="accent">&amp; GENIUS</span></h1>
+          <p class="game-subtitle">Tranche les bonnes réponses au katana pour devenir Grand Génie du Dojo !</p>
+        </div>
+
+        <div class="best-score-strip">
+          <div class="best-item">
+            <span class="best-icon">🏆</span>
+            <div>
+              <div class="best-label">Meilleur score</div>
+              <div id="home-best-score" class="best-val">0 pts</div>
+            </div>
+          </div>
+          <div class="best-divider"></div>
+          <div class="best-item rank-item">
+            <span id="home-rank-icon" class="best-icon">🍋</span>
+            <div>
+              <div class="best-label">Grade Ninja</div>
+              <div id="home-rank-name" class="best-val rank-val">Apprenti Presse-Citron</div>
+            </div>
+          </div>
+          <div class="best-divider"></div>
+          <div class="best-item">
+            <span class="best-icon">🔥</span>
+            <div>
+              <div class="best-label">Meilleur combo</div>
+              <div id="home-best-combo" class="best-val">x0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Choix du mode -->
+        <section class="panel-section">
+          <h2 class="section-title">1. Choisis ton entraînement</h2>
+          <div class="mode-grid" role="radiogroup" aria-label="Mode de jeu">
+            <button type="button" class="mode-btn" data-mode="maths">
+              <span class="mode-emoji">🧮</span>
+              <span class="mode-name">Maths</span>
+              <span class="mode-desc">Calculs &amp; tables</span>
+            </button>
+            <button type="button" class="mode-btn" data-mode="francais">
+              <span class="mode-emoji">📚</span>
+              <span class="mode-name">Français</span>
+              <span class="mode-desc">Langue &amp; accords</span>
+            </button>
+            <button type="button" class="mode-btn active" data-mode="mix">
+              <span class="mode-emoji">⚔️</span>
+              <span class="mode-name">Défi Ninja</span>
+              <span class="mode-desc">Mélange complet</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Sous-catégories activables/désactivables -->
+        <section class="panel-section">
+          <div class="section-header-row">
+            <h2 class="section-title">2. Sous-catégories à réviser</h2>
+            <button id="toggle-all-cats" type="button" class="text-link-btn">Tout cocher</button>
+          </div>
+
+          <div class="subcats-grid" id="subcats-container">
+            <label class="cat-chip" data-group="maths">
+              <input type="checkbox" name="subcat" value="additions" checked />
+              <span class="chip-box">➕ Additions</span>
+            </label>
+            <label class="cat-chip" data-group="maths">
+              <input type="checkbox" name="subcat" value="soustractions" checked />
+              <span class="chip-box">➖ Soustractions</span>
+            </label>
+            <label class="cat-chip" data-group="maths">
+              <input type="checkbox" name="subcat" value="multiplications" checked />
+              <span class="chip-box">✖️ Multiplications</span>
+            </label>
+            <label class="cat-chip" data-group="francais">
+              <input type="checkbox" name="subcat" value="conjugaison" checked />
+              <span class="chip-box">⏳ Conjugaison</span>
+            </label>
+            <label class="cat-chip" data-group="francais">
+              <input type="checkbox" name="subcat" value="orthographe" checked />
+              <span class="chip-box">✍️ Orthographe</span>
+            </label>
+            <label class="cat-chip" data-group="francais">
+              <input type="checkbox" name="subcat" value="grammaire" checked />
+              <span class="chip-box">🔍 Grammaire</span>
+            </label>
+          </div>
+          <p id="subcat-warning" class="subcat-warning hidden">Choisis au moins une sous-catégorie pour commencer !</p>
+        </section>
+
+        <!-- Réglages fins (adaptés aux sous-catégories cochées) -->
+        <section id="fine-settings-panel" class="panel-section fine-settings-panel">
+          <h2 class="section-title">3. Réglages fins</h2>
+
+          <!-- Difficulté Additions / Soustractions -->
+          <div id="math-difficulty-box" class="fine-box">
+            <div class="fine-box-header">
+              <span class="fine-box-title">🎯 Niveau Additions &amp; Soustractions</span>
+            </div>
+            <div class="difficulty-grid" role="radiogroup" aria-label="Difficulté Additions et Soustractions">
+              <button type="button" class="diff-btn" data-difficulty="facile">
+                <span class="diff-name">Facile</span>
+                <span class="diff-desc">1-2 chiffres</span>
+              </button>
+              <button type="button" class="diff-btn active" data-difficulty="moyen">
+                <span class="diff-name">Moyen</span>
+                <span class="diff-desc">100-500</span>
+              </button>
+              <button type="button" class="diff-btn" data-difficulty="difficile">
+                <span class="diff-name">Difficile</span>
+                <span class="diff-desc">3-4 chiffres</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Tables de multiplication (2 à 12) -->
+          <div id="tables-box" class="fine-box">
+            <div class="fine-box-header">
+              <span class="fine-box-title">✖️ Tables de multiplication</span>
+              <button id="toggle-all-tables" type="button" class="text-link-btn">Tout décocher</button>
+            </div>
+            <div class="tables-grid" id="tables-container">
+              <label class="mini-chip"><input type="checkbox" name="table" value="2" checked /><span>×2</span></label>
+              <label class="mini-chip"><input type="checkbox" name="table" value="3" checked /><span>×3</span></label>
+              <label class="mini-chip"><input type="checkbox" name="table" value="4" checked /><span>×4</span></label>
+              <label class="mini-chip"><input type="checkbox" name="table" value="5" checked /><span>×5</span></label>
+              <label class="mini-chip"><input type="checkbox" name="table" value="6" checked /><span>×6</span></label>
+              <label class="mini-chip"><input type="checkbox" name="table" value="7" checked /><span>×7</span></label>
+              <label class="mini-chip"><input type="checkbox" name="table" value="8" checked /><span>×8</span></label>
+              <label class="mini-chip"><input type="checkbox" name="table" value="9" checked /><span>×9</span></label>
+              <label class="mini-chip"><input type="checkbox" name="table" value="10" checked /><span>×10</span></label>
+              <label class="mini-chip"><input type="checkbox" name="table" value="11" checked /><span>×11</span></label>
+              <label class="mini-chip"><input type="checkbox" name="table" value="12" checked /><span>×12</span></label>
+            </div>
+          </div>
+
+          <!-- Temps de conjugaison -->
+          <div id="tenses-box" class="fine-box">
+            <div class="fine-box-header">
+              <span class="fine-box-title">⏳ Temps de conjugaison</span>
+            </div>
+            <div class="tenses-grid" id="tenses-container">
+              <label class="mini-chip"><input type="checkbox" name="tense" value="present" checked /><span>Présent</span></label>
+              <label class="mini-chip"><input type="checkbox" name="tense" value="imparfait" checked /><span>Imparfait</span></label>
+              <label class="mini-chip"><input type="checkbox" name="tense" value="futur" checked /><span>Futur</span></label>
+              <label class="mini-chip"><input type="checkbox" name="tense" value="passe_compose" checked /><span>Passé composé</span></label>
+            </div>
+          </div>
+        </section>
+
+        <div class="start-actions">
+          <button id="start-btn" type="button" class="primary-cta">
+            <span>⚔️ COMMENCER L'ENTRAÎNEMENT</span>
+          </button>
+          <p class="controls-hint">
+            🖱️ Maintiens le clic gauche et glisse • 📱 Glisse ton doigt pour trancher les fruits
+          </p>
+        </div>
+      </div>
+    </main>
+
+    <!-- Écran de Fin de Partie (Game Over) -->
+    <section id="gameover-screen" class="overlay-screen hidden" aria-modal="true" role="dialog">
+      <div class="dojo-card gameover-card">
+        <div class="gameover-header">
+          <div id="new-record-badge" class="record-badge hidden">🌟 NOUVEAU RECORD !</div>
+          <h2 id="gameover-title" class="gameover-title">Fin de l'entraînement !</h2>
+          <p id="gameover-rank" class="gameover-rank">🍋 Grade : Apprenti Presse-Citron</p>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">Score final</div>
+            <div id="go-score" class="stat-value accent-text">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Meilleur score</div>
+            <div id="go-best" class="stat-value">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Bonnes réponses</div>
+            <div id="go-correct" class="stat-value green-text">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Meilleur combo</div>
+            <div id="go-combo" class="stat-value orange-text">x0</div>
+          </div>
+        </div>
+
+        <!-- Bilan pédagogique -->
+        <div class="review-section">
+          <h3 class="review-title">📜 Bilan pédagogique</h3>
+          <div id="mistakes-list" class="mistakes-list">
+            <!-- Rempli dynamiquement -->
+          </div>
+        </div>
+
+        <div class="gameover-actions">
+          <button id="replay-btn" type="button" class="primary-cta">
+            🔄 REJOUER
+          </button>
+          <button id="home-btn" type="button" class="secondary-cta">
+            ⛩️ ACCUEIL
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Scripts modulaires (compatibles serveur local et ouverture directe) -->
+  <script src="js/audio.js"></script>
+  <script src="js/questions.js"></script>
+  <script src="js/fruits.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

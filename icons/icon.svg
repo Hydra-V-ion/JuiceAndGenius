@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="dojoBg" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#8b4d27" />
+      <stop offset="100%" stop-color="#341a0c" />
+    </radialGradient>
+    <radialGradient id="citrus" cx="45%" cy="45%" r="58%">
+      <stop offset="0%" stop-color="#ffcf40" />
+      <stop offset="65%" stop-color="#ff8c1a" />
+      <stop offset="100%" stop-color="#e65c00" />
+    </radialGradient>
+    <linearGradient id="boltGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff8b0" />
+      <stop offset="45%" stop-color="#ffd447" />
+      <stop offset="100%" stop-color="#ff7b00" />
+    </linearGradient>
+  </defs>
+
+  <!-- Fond Dojo avec bordure dorée -->
+  <rect width="512" height="512" rx="112" fill="url(#dojoBg)" />
+  <rect x="20" y="20" width="472" height="472" rx="94" fill="none" stroke="#f5b700" stroke-width="14" opacity="0.9" />
+
+  <!-- Tranche d'agrume juteuse (demi-lune dynamique) -->
+  <g transform="translate(232 276) rotate(-24)">
+    <!-- Peau extérieure -->
+    <path d="M -168 0 A 168 168 0 0 0 168 0 Z" fill="#e65c00" />
+    <!-- Zeste blanc -->
+    <path d="M -150 0 A 150 150 0 0 0 150 0 Z" fill="#fff6df" />
+    <!-- Pulpe orange -->
+    <path d="M -134 0 A 134 134 0 0 0 134 0 Z" fill="url(#citrus)" />
+    <!-- Quartiers -->
+    <g stroke="#fff6df" stroke-width="9" stroke-linecap="round">
+      <line x1="0" y1="0" x2="-96" y2="92" />
+      <line x1="0" y1="0" x2="-38" y2="128" />
+      <line x1="0" y1="0" x2="38" y2="128" />
+      <line x1="0" y1="0" x2="96" y2="92" />
+    </g>
+    <circle cx="0" cy="4" r="14" fill="#fff6df" />
+    <!-- Reflet juteux -->
+    <path d="M -126 14 Q 0 36 126 14" stroke="rgba(255,255,255,0.45)" stroke-width="8" fill="none" stroke-linecap="round" />
+  </g>
+
+  <!-- Éclair doré "Genius" qui jaillit de la tranche -->
+  <path
+    d="M 328 74 L 226 226 L 292 226 L 246 346 L 386 184 L 314 184 Z"
+    fill="url(#boltGrad)"
+    stroke="#3a1f10"
+    stroke-width="12"
+    stroke-linejoin="round"
+  />
+
+  <!-- Étoile brillante en haut à gauche -->
+  <path
+    d="M 136 104 L 152 146 L 194 162 L 152 178 L 136 220 L 120 178 L 78 162 L 120 146 Z"
+    fill="#fff4a3"
+    stroke="#f5b700"
+    stroke-width="6"
+    stroke-linejoin="round"
+  />
+
+  <!-- Petites gouttes de jus / étincelles -->
+  <circle cx="404" cy="118" r="12" fill="#ffd447" />
+  <circle cx="106" cy="242" r="9" fill="#ff9f1c" />
+  <circle cx="388" cy="340" r="11" fill="#ff6b6b" />
+</svg>
